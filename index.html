@@ -1,0 +1,387 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>Accesso - Festa Segreta</title>
+<style>
+  :root{
+    --bg:#040506;
+    --panel:#071012;
+    --accent:#00ff66;
+    --muted:#7abf9b;
+    font-family:"Courier New",monospace;
+  }
+  html,body{
+    height:100%;
+    margin:0;
+    background:var(--bg);
+    color:var(--accent);
+  }
+  .wrap{
+    min-height:100%;
+    display:flex;
+    flex-direction:column;
+    align-items:center;
+    justify-content:flex-start;
+    padding:30px 16px 60px;
+  }
+  .terminal{
+    width:100%;
+    max-width:960px;
+    background:rgba(0,0,0,0.6);
+    border-radius:10px;
+    box-shadow:0 0 40px rgba(0,255,100,0.08);
+    padding:25px;
+    border:1px solid rgba(0,255,102,0.08);
+  }
+  header{
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    margin-bottom:18px;
+  }
+  .brand h1{margin:0;font-size:28px;}
+  .timer{
+    font-size:22px;
+    background:rgba(0,0,0,0.3);
+    padding:8px 14px;
+    border-radius:8px;
+    border:1px solid rgba(0,255,102,0.18);
+  }
+  .lead{color:var(--muted);font-size:18px;margin:5px 0 0;}
+  .card{
+    background:var(--panel);
+    padding:16px;
+    border-radius:8px;
+    border:1px solid rgba(0,255,102,0.06);
+    margin-bottom:16px;
+    font-size:20px;
+  }
+  .qtitle{font-weight:700;margin-bottom:10px;font-size:22px;}
+  label.choice{cursor:pointer;display:block;margin:6px 0;font-size:20px;}
+  input[type="radio"]{accent-color:#00ff66;width:18px;height:18px;margin-right:10px;}
+  button.btn{
+    background:transparent;
+    border:1px solid rgba(0,255,102,0.2);
+    color:var(--accent);
+    padding:10px 18px;
+    border-radius:8px;
+    cursor:pointer;
+    font-size:20px;
+  }
+  button.btn:hover{background:rgba(0,255,102,0.04);}
+  .primary{background:rgba(0,255,102,0.08);}
+  .hidden{display:none}
+  .center{display:flex;align-items:center;justify-content:center}
+
+  /* pin visual */
+  .pin-row{display:flex;gap:12px;justify-content:center;margin-top:15px;}
+  .pin-box{width:70px;height:70px;border-radius:10px;background:#010203;border:1px solid rgba(0,255,102,0.08);display:flex;align-items:center;justify-content:center;font-size:28px;font-weight:700;color:var(--accent)}
+  .pin-box.correct{background:rgba(0,255,102,0.12);color:#01361c;border:1px solid rgba(0,255,102,0.28)}
+
+  select{background:#000;color:var(--accent);border:1px solid rgba(0,255,102,0.25);padding:10px;font-size:18px;border-radius:6px;}
+
+  /* crash effect */
+  @keyframes crash {
+    0%,100%{filter:none;}
+    20%{filter:invert(1) hue-rotate(180deg);}
+    40%{filter:none;}
+    60%{filter:invert(1) hue-rotate(180deg);}
+    80%{filter:none;}
+  }
+  .crash{animation:crash 0.5s steps(2,end) 2;}
+
+  /* hacker intro */
+  #hackerIntro{
+    position:fixed;inset:0;background:#000;color:#00ff66;
+    display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;z-index:999;
+  }
+  #hackerIntro h1{font-size:56px;margin:0 10px 20px;animation:blink 1.2s infinite;}
+  #hackerIntro p{font-size:22px;margin-bottom:30px;color:#8cffc2;}
+  @keyframes blink{0%,100%{opacity:1;}50%{opacity:0.3;}}
+</style>
+</head>
+<body>
+
+<!-- SCHERMATA INIZIALE -->
+<div id="hackerIntro">
+  <h1>⚠️ Sei stato hackerato!</h1>
+  <p>Per sbloccarti devi rispondere ad alcune domande di sicurezza...</p>
+  <button class="btn primary" id="startQuizBtn">→ Vai alle domande</button>
+</div>
+
+<div class="wrap">
+  <div class="terminal">
+    <header>
+      <div class="brand">
+        <h1>PROTOCOLLO TOTTIx3 — ACCESSO</h1>
+        <p class="lead">Completa il test per sbloccare l'invito segreto</p>
+      </div>
+      <div class="timer" id="timerDisplay">03:30</div>
+    </header>
+
+    <!-- QUIZ + POST-QUIZ MSG SOTTO LE DOMANDE -->
+    <section id="quizArea" >
+      <div id="quizList"></div>
+
+      <div class="center" style="margin-top:12px;gap:10px;">
+        <button class="btn primary" id="submitQuizBtn">Invia risposte</button>
+        <div id="quizStatus" style="font-size:18px;color:var(--muted)">Rispondi a tutte le domande per inviare.</div>
+      </div>
+
+      <!-- MESSAGGIO POST-QUIZ che compare SOTTO le domande come hai richiesto -->
+      <div id="postQuizMsg" class="card hidden" style="margin-top:18px;text-align:center;">
+        <div id="postCorrect" style="font-size:22px;font-weight:700;"></div>
+        <div id="postDetail" style="margin-top:10px;font-size:18px;color:var(--muted);line-height:1.4;">
+          <!-- testo dinamico -->
+        </div>
+        <div style="margin-top:12px;">
+          <button class="btn primary" id="goToPinBtn">Vai alla schermata PIN</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- SCHERMATA PIN (pagina separata simulata) -->
+    <section id="pinPage" class="hidden" style="margin-top:18px;">
+      <div class="card" style="text-align:center;">
+        <div style="font-size:22px;font-weight:700;margin-bottom:8px;">Pannello PIN</div>
+        <div style="font-size:16px;color:var(--muted);margin-bottom:12px;">
+          Usa i numeri che hai sbloccato per trovare l'ordine corretto.
+        </div>
+
+        <div class="pin-row" aria-hidden="false">
+          <div class="pin-box" id="pos1">•</div>
+          <div class="pin-box" id="pos2">•</div>
+          <div class="pin-box" id="pos3">•</div>
+          <div class="pin-box" id="pos4">•</div>
+        </div>
+
+        <div class="center" style="gap:10px;margin-top:16px;">
+          <select id="sel1"><option value="">-</option></select>
+          <select id="sel2"><option value="">-</option></select>
+          <select id="sel3"><option value="">-</option></select>
+          <select id="sel4"><option value="">-</option></select>
+          <button class="btn primary" id="submitPinBtn">Invia</button>
+        </div>
+
+        <div id="pinMsg" style="margin-top:12px;font-size:18px;color:var(--muted)"></div>
+      </div>
+    </section>
+
+    <!-- PAGINA FINALE (FOTO) -->
+    <section id="fotoPage" class="hidden" style="margin-top:22px;text-align:center;">
+      <div class="card">
+        <h2 style="font-size:30px;margin:4px 0 8px;">🎉 Sei dentro! 🎉</h2>
+        <p style="font-size:18px;color:var(--muted);margin-bottom:12px;">Complimenti! Sei riuscito ad accedere al compleanno limited edition dei Totti 💚</p>
+        <img id="inviteImg" src="Foto1.png" alt="Invito" style="max-width:100%;border-radius:8px;border:1px solid rgba(0,255,102,0.08)" />
+      </div>
+    </section>
+
+  </div>
+</div>
+
+
+<script>
+/* ================= CONFIG ================= */
+const quizData=[
+  {q:"Chi è nato prima tra i due gemelli?", a:["Mirko","Luca"], c:"Luca"},
+  {q:"Chi è più probabile che finisca ubriaco/a al compleanno?", a:["Mirko","Luca","Giulia"], c:"Giulia"},
+  {q:"Come avrebbe dovuto chiamarsi inizialmente Mirko?", a:["Marco","Ivan","Igor"], c:"Igor"},
+  {q:"Chi ha ricevuto il vangelo come regalo di natale?", a:["Mirko","Luca","Giulia"], c:"Luca"},
+  {q:"Chi ha preso 7 a comportamento in prima superiore?", a:["Mirko","Luca","Giulia"], c:"Giulia"},
+  {q:"Chi ha rotto la scrivania con un pugno?", a:["Mirko","Luca","Giulia"], c:"Mirko"},
+  {q:"Come è soprannominato Luca? (oltre a Er Pupone)", a:["Crostino Toscano","Cinghiale di Cascina","Cantuccino Pisano"], c:"Cinghiale di Cascina"},
+  {q:"Quale è stata la prima cosa a cui ha pensato Giulia da ubriaca dopo un falò in spiaggia?", a:["a come tornare a casa","a dove aveva messo il telefono","al suo surfino"], c:"al suo surfino"},
+  {q:"Chi ha rubato la borsetta di un content creator al Lucca Comics?", a:["Mirko","Luca","Giulia"], c:"Luca"}
+];
+const providedNumbers = ['2','3','5','7']; // mostrati in ordine crescente
+const secretPin = ['2','7','3','5']; // ordine corretto
+
+/* ================== elementi DOM ================== */
+const hackerIntro = document.getElementById('hackerIntro');
+const startQuizBtn = document.getElementById('startQuizBtn');
+const quizList = document.getElementById('quizList');
+const submitQuizBtn = document.getElementById('submitQuizBtn');
+const quizStatus = document.getElementById('quizStatus');
+const postQuizMsg = document.getElementById('postQuizMsg');
+const postCorrect = document.getElementById('postCorrect');
+const postDetail = document.getElementById('postDetail');
+const goToPinBtn = document.getElementById('goToPinBtn');
+const timerDisplay = document.getElementById('timerDisplay');
+
+const pinPage = document.getElementById('pinPage');
+const sel1 = document.getElementById('sel1');
+const sel2 = document.getElementById('sel2');
+const sel3 = document.getElementById('sel3');
+const sel4 = document.getElementById('sel4');
+const submitPinBtn = document.getElementById('submitPinBtn');
+const pinMsg = document.getElementById('pinMsg');
+const posEls = [document.getElementById('pos1'), document.getElementById('pos2'), document.getElementById('pos3'), document.getElementById('pos4')];
+
+const fotoPage = document.getElementById('fotoPage');
+
+/* ================= timer ================= */
+let timeLeft = 210; // 3:30 minuti
+let timerInterval = null;
+function startTimer(){
+  // mostra subito
+  updateTimer();
+  timerInterval = setInterval(()=>{
+    timeLeft--;
+    updateTimer();
+    if(timeLeft <= 0){
+      clearInterval(timerInterval);
+      // pagina di timeout completa
+      document.body.innerHTML = "<div style='color:#00ff66;font-family:monospace;font-size:36px;display:flex;align-items:center;justify-content:center;height:100vh;background:#000;'>Tempo scaduto. Accesso negato.</div>";
+    }
+  },1000);
+}
+function updateTimer(){
+  const m = Math.floor(timeLeft/60);
+  const s = timeLeft % 60;
+  timerDisplay.textContent = `${String(m).padStart(2,'0')}:${String(s).padStart(2,'0')}`;
+}
+
+/* ============== genera quiz nel DOM ============== */
+quizData.forEach((d,i)=>{
+  const card = document.createElement('div');
+  card.className = 'card';
+  const qnum = i+1;
+  let inner = `<div class="qtitle">${qnum}) ${d.q}</div>`;
+  d.a.forEach(opt => {
+    // usiamo name 'q1'.. 'q9'
+    inner += `<label class="choice"><input type="radio" name="q${qnum}" value="${escapeHtml(opt)}"> ${escapeHtml(opt)}</label>`;
+  });
+  card.innerHTML = inner;
+  quizList.appendChild(card);
+});
+
+/* escape per sicurezza testi */
+function escapeHtml(s){
+  return s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+}
+
+/* ============== click start ============== */
+startQuizBtn.addEventListener('click', ()=>{
+  hackerIntro.style.display = 'none';
+  // mostra quiz (sono già visibili nella pagina)
+  // avvia timer
+  startTimer();
+});
+
+/* ============== submit quiz ============== */
+submitQuizBtn.addEventListener('click', ()=>{
+  // controlla che tutte le domande abbiano una risposta
+  for(let i=1;i<=quizData.length;i++){
+    if(!document.querySelector(`input[name="q${i}"]:checked`)){
+      quizStatus.textContent = `Devi rispondere a tutte le domande (manca la ${i}).`;
+      // piccolo shake visivo sul pulsante
+      submitQuizBtn.style.animation = 'none';
+      submitQuizBtn.offsetHeight; // reflow
+      submitQuizBtn.style.animation = 'shake 0.35s';
+      setTimeout(()=> submitQuizBtn.style.animation = '', 400);
+      return;
+    }
+  }
+
+  // calcola numero corrette
+  let correct = 0;
+  for(let i=0;i<quizData.length;i++){
+    const sel = document.querySelector(`input[name="q${i+1}"]:checked`);
+    if(sel && sel.value === quizData[i].c) correct++;
+  }
+
+  // mostra il messaggio SOTTO le domande (non nascondere la pagina)
+  postQuizMsg.classList.remove('hidden');
+  postCorrect.textContent = `Ne hai indovinate ${correct}/9.`;
+  // testo esatto richiesto
+  postDetail.innerHTML = `Accesso parziale ottenuto, hai sbloccato i 4 numeri necessari per il PIN segreto.<br><strong>I numeri sono ${providedNumbers.join(',')}</strong>.<br>Ora dovrai essere bravo a metterli in ordine per trovare il PIN.`;
+
+  // (nota: anche se <4 corrette mostriamo i numeri come da tua richiesta)
+});
+
+/* ============== Vai alla schermata PIN (cambia pagina) ============== */
+goToPinBtn.addEventListener('click', ()=>{
+  // nascondi tutta la sezione quizArea (ricorda: il messaggio rimane visibile se vuoi ma qui dobbiamo "cambiare pagina")
+  document.getElementById('quizArea').classList.add('hidden');
+  // mostra pinPage (nuova "pagina")
+  pinPage.classList.remove('hidden');
+  // popola le select con i numeri in ordine crescente 2,3,5,7
+  const allSelects = [sel1, sel2, sel3, sel4];
+  allSelects.forEach(s=>{
+    // svuota
+    s.innerHTML = '<option value="">-</option>';
+    providedNumbers.forEach(n=>{
+      const opt = document.createElement('option');
+      opt.value = n;
+      opt.textContent = n;
+      s.appendChild(opt);
+    });
+    s.disabled = false;
+  });
+  // reset pos visual
+  posEls.forEach(p => { p.textContent = '•'; p.classList.remove('correct'); });
+  pinMsg.textContent = '';
+});
+
+/* ============== submit PIN ============== */
+submitPinBtn.addEventListener('click', ()=>{
+  const picks = [sel1.value, sel2.value, sel3.value, sel4.value];
+  // check complete
+  if(picks.includes("")){
+    pinMsg.textContent = "Completa tutte e quattro le posizioni.";
+    return;
+  }
+  // controlla ogni posizione e blocca quelle corrette
+  let correctPositions = 0;
+  for(let i=0;i<4;i++){
+    if(picks[i] === secretPin[i]){
+      posEls[i].textContent = picks[i];
+      posEls[i].classList.add('correct');
+      correctPositions++;
+      // disabilita select per quella posizione per non cambiarla più
+      [sel1,sel2,sel3,sel4][i].disabled = true;
+    } else {
+      // mantiene la casella come • (non mostra i numeri sbagliati)
+      posEls[i].textContent = '•';
+      posEls[i].classList.remove('correct');
+      // rimuovi la selezione sbagliata solo in quella select (lascia gli altri intact)
+      [sel1,sel2,sel3,sel4][i].value = "";
+    }
+  }
+
+  if(correctPositions === 4){
+    // successo: porta automaticamente alla pagina della foto
+    // piccolo delay per effetto
+    setTimeout(()=>{
+      // nascondi PIN e mostra fotoPage
+      pinPage.classList.add('hidden');
+      fotoPage.classList.remove('hidden');
+      // scroll to top or change hash
+      window.location.hash = '#foto';
+      clearInterval(timerInterval); // opzionale: stoppa il timer
+    }, 250);
+  } else {
+    // crash effect visivo
+    document.body.classList.add('crash');
+    setTimeout(()=> document.body.classList.remove('crash'), 700);
+    pinMsg.textContent = "Tentativo fallito — riprova. I numeri errati sono stati rimossi dalle rispettive caselle.";
+  }
+});
+
+/* ================= utilità per accessibilità ================= */
+document.addEventListener('keydown', (e)=>{
+  // invio su selettori quando siamo nella pinPage
+  if(!pinPage.classList.contains('hidden') && (e.key === 'Enter')){
+    submitPinBtn.click();
+  }
+});
+
+/* ================= piena inizializzazione ================= */
+// references for selects and pos already obtained by id in DOM via getElementById above
+// nothing else da fare qui
+
+</script>
+</body>
+</html>
